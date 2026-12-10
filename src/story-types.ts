@@ -1,9 +1,3 @@
-import type { Args, StoryObj as ServerStoryObj } from "@storybook/server";
-
-// Every type from `@storybook/server` (Meta, Preview, Parameters, ...). The XP variants declared
-// below take precedence over the ones of the same name, as a local export shadows a star re-export.
-export type * from "@storybook/server";
-
 type DateTimeLike = {
   getDayOfMonth(): number;
 };
@@ -48,7 +42,14 @@ export type SimplifyRegion<TFreemarkerParams> = {
 };
 
 /**
- * `@storybook/server`'s `StoryObj`, except that the args can be typed with the same model the
- * template gets in XP: Java dates become strings, and regions take a simplified component list.
+ * Adapts the model a template gets in XP to the args a story can send: Java dates become strings,
+ * and regions take a simplified component list. Use it with the types from `@storybook/server`:
+ *
+ * ```typescript
+ * import type { Meta, StoryObj } from "@storybook/server";
+ * import type { XpArgs } from "@itemconsulting/storybook-framework-enonic-xp";
+ *
+ * export const articleHeader: StoryObj<XpArgs<FreemarkerParams>> = { args: { ... } };
+ * ```
  */
-export type StoryObj<TArgs = Args> = ServerStoryObj<RemoveJavaTypes<SimplifyRegion<TArgs>>>;
+export type XpArgs<TFreemarkerParams> = RemoveJavaTypes<SimplifyRegion<TFreemarkerParams>>;

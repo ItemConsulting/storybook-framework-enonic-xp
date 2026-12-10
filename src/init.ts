@@ -57,6 +57,7 @@ export function getDependencies(skipTests = false): string[] {
   const dependencies = [
     `${FRAMEWORK}@^${own.version}`,
     `storybook@${storybook}`,
+    `@storybook/server@${storybook}`,
     `vite@${dev.vite}`,
     `@storybook/addon-docs@${storybook}`,
     `@storybook/addon-a11y@${storybook}`,

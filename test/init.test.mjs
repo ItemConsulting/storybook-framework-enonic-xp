@@ -122,6 +122,7 @@ test("installs the versions the framework is tested with", () => {
 
   assert.ok(dependencies.includes(`@itemconsulting/storybook-framework-enonic-xp@^${own.version}`));
   assert.ok(dependencies.includes(`storybook@${own.devDependencies.storybook}`));
+  assert.ok(dependencies.includes(`@storybook/server@${own.devDependencies.storybook}`));
   assert.ok(dependencies.includes(`vitest@${own.devDependencies.vitest}`));
   assert.ok(dependencies.every((dependency) => !dependency.endsWith("@undefined")));
   assert.ok(getDependencies(true).every((dependency) => !/vitest|playwright/.test(dependency)));

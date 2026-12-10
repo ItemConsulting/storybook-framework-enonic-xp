@@ -35,10 +35,11 @@ files and print the install command.
 
 ### Manual setup
 
-Install the package and its peer dependencies in your project.
+Install the package and its peer dependencies in your project. Stories import their types from
+`@storybook/server`, so install it as well.
 
 ```bash
-npm i -D @itemconsulting/storybook-framework-enonic-xp storybook vite
+npm i -D @itemconsulting/storybook-framework-enonic-xp storybook @storybook/server vite
 ```
 
 Use it as the `framework` in your *main.ts* (or *main.js*) file — it is no longer an addon:
@@ -104,8 +105,8 @@ In a story you import a template to get its id, which the framework resolves to 
 path relative to `src/main/resources`:
 
 ```typescript
-import id from "./header.ftlh"; // id="site/parts/header/header.ftlh"
-import type { Meta } from "@itemconsulting/storybook-framework-enonic-xp";
+import id from "./header.ftlh"; // id="cms/parts/header/header.ftlh"
+import type { Meta } from "@storybook/server";
 
 export default {
   title: "Part/Header",
@@ -140,7 +141,7 @@ Storybook merges `parameters` deeply, so you only set what you want to change. F
 different server, plus date pickers for the args the server reads as dates:
 
 ```typescript
-import type { Preview } from "@itemconsulting/storybook-framework-enonic-xp";
+import type { Preview } from "@storybook/server";
 
 export default {
   parameters: {
@@ -171,7 +172,7 @@ To change which globals are left out, set `excludeGlobals`. It replaces the defa
 exported as `CLIENT_SIDE_GLOBALS`:
 
 ```typescript
-import type { Preview } from "@itemconsulting/storybook-framework-enonic-xp";
+import type { Preview } from "@storybook/server";
 import { CLIENT_SIDE_GLOBALS } from "@itemconsulting/storybook-framework-enonic-xp/preview";
 
 export default {
@@ -191,8 +192,8 @@ model:
 
 | Name ends in        | Value is parsed as                                                                     |
 | ------------------- | -------------------------------------------------------------------------------------- |
-| `Region`            | A `com.enonic.xp.region.Region`, whose components are rendered on the server            |
-| `Date`              | `LocalDate`, `LocalDateTime` or `ZonedDateTime`, depending on the shape of the value  |
+| `Region`            | A `com.enonic.xp.region.Region`, whose components are rendered on the server           |
+| `Date`              | `LocalDate`, `LocalDateTime` or `ZonedDateTime`, depending on the shape of the value   |
 | `Count` or `Number` | An integer                                                                             |
 
 The match is case-sensitive. To type an arg that doesn't follow the convention, or to opt one out,
@@ -220,28 +221,30 @@ mapping.api.idProvider.system = default
 
 ## Writing stories
 
-The types a story needs, `Meta` and `StoryObj`, are imported from the package root. Everything
-else is plain `parameters.server`: `id` names the template, and each entry in `params` is sent to
-the xp-storybook app as a query parameter.
+The types a story needs, `Meta` and `StoryObj`, are imported from `@storybook/server`, the
+renderer this framework uses. This package adds `XpArgs`, which adapts the model a template gets
+in XP to args a story can send. Everything else is plain `parameters.server`: `id` names the
+template, and each entry in `params` is sent to the xp-storybook app as a query parameter.
 
 We prefer to keep the *.stories.ts* files next to the XP components they preview:
 
-<pre>
-./src/main/resources/site/
-├── pages/
-│   └── default/
-│       ├── default.ftl
-│       ├── default.stories.ts
-│       ├── default.ts
-│       └── default.xml
-└── parts/
-    └── article-header/
-        ├── article-header.css
-        ├── article-header.ftl
-        ├── article-header.stories.ts
-        ├── article-header.ts
-        └── article-header.xml
-</pre>
+```mermaid
+treeView-beta
+    src/main/resources/cms/
+        pages/
+            default/
+                default.ftlh
+                default.stories.ts
+                default.ts
+                default.yaml
+        parts/
+            article-header/
+                article-header.css
+                article-header.ftlh
+                article-header.stories.ts
+                article-header.ts
+                article-header.yaml
+```
 
 > [!IMPORTANT]
 > Enonic XP and Storybook are **not running in the same environment**, even though they share the
@@ -252,8 +255,9 @@ We prefer to keep the *.stories.ts* files next to the XP components they preview
 ### Story for a part
 
 ```typescript
-import id from "./article-header.ftl"; // 1
-import type { Meta, StoryObj } from "@itemconsulting/storybook-framework-enonic-xp";
+import id from "./article-header.ftlh"; // 1
+import type { Meta, StoryObj } from "@storybook/server";
+import type { XpArgs } from "@itemconsulting/storybook-framework-enonic-xp";
 import "./article-header.css"; // 2
 
 type FreemarkerParams = {
@@ -269,9 +273,9 @@ export default {
     layout: "centered", // 3
     server: { id }, // 4
   },
-} satisfies Meta<FreemarkerParams>;
+} satisfies Meta<XpArgs<FreemarkerParams>>;
 
-export const articleHeader: StoryObj<FreemarkerParams> = { // 5
+export const articleHeader: StoryObj<XpArgs<FreemarkerParams>> = { // 5
   args: {
     displayName: "This is a typical title of a blog article",
     intro: "The intro can be relevant some times.",
@@ -286,7 +290,7 @@ export const articleHeader: StoryObj<FreemarkerParams> = { // 5
 3. Storybook's layout: `"padded"` (default), `"fullscreen"` or `"centered"`.
 4. `id` tells the xp-storybook app which template to render.
 5. Type the story with the same model the template gets in XP — if your controller is written in
-   TypeScript, it can share this type. `StoryObj` adapts it to what a story can send: Java dates
+   TypeScript, it can share this type. `XpArgs` adapts it to what a story can send: Java dates
    become strings, and regions become a list of components (see below).
 6. `publishedDate` ends with `Date`, so it arrives in the template as a `java.time.ZonedDateTime`
    (see [Model value conventions](#model-value-conventions)). With the `controls.matchers` from
@@ -298,8 +302,9 @@ A macro has nothing to render until it is called, so give the story an **inline 
 imports and calls it:
 
 ```typescript
-import id from "./accordion.ftl";
-import type { Meta, StoryObj } from "@itemconsulting/storybook-framework-enonic-xp";
+import id from "./accordion.ftlh";
+import type { Meta, StoryObj } from "@storybook/server";
+import type { XpArgs } from "@itemconsulting/storybook-framework-enonic-xp";
 import "./accordion.css";
 
 type FreemarkerParams = {
@@ -317,15 +322,15 @@ export default {
       id, // 2
       params: {
         template: `
-          [#import "/site/views/partials/accordion/accordion.ftl" as a]
+          [#import "/cms/views/partials/accordion/accordion.ftlh" as a]
           [@a.accordion id=id items=items /]
         `, // 1
       },
     },
   },
-} satisfies Meta<FreemarkerParams>;
+} satisfies Meta<XpArgs<FreemarkerParams>>;
 
-export const Accordion: StoryObj<FreemarkerParams> = {
+export const Accordion: StoryObj<XpArgs<FreemarkerParams>> = {
   args: {
     id: "my-accordion",
     items: [
@@ -348,10 +353,10 @@ Pages and layouts can render parts inside their regions, all the way up to a sto
 page as it would look deployed:
 
 ```typescript
-import type { Meta, StoryObj } from "@itemconsulting/storybook-framework-enonic-xp";
-import id from "./default.ftl";
-import layout1ColId from "../../layouts/layout-1-col/layout-1-col.ftl";
-import articleHeaderId from "../../parts/article-header/article-header.ftl";
+import type { Meta, StoryObj } from "@storybook/server";
+import id from "./default.ftlh";
+import layout1ColId from "../../layouts/layout-1-col/layout-1-col.ftlh";
+import articleHeaderId from "../../parts/article-header/article-header.ftlh";
 import { articleHeader } from "../../parts/article-header/article-header.stories"; // 1
 
 export default {
@@ -423,8 +428,9 @@ arg's name doesn't follow the [model value conventions](#model-value-conventions
 here is not matched by the conventions, so `"string"` opts an arg out of them:
 
 ```typescript
-import id from "./timeline.ftl";
-import type { Meta, StoryObj } from "@itemconsulting/storybook-framework-enonic-xp";
+import id from "./timeline.ftlh";
+import type { Meta, StoryObj } from "@storybook/server";
+import type { XpArgs } from "@itemconsulting/storybook-framework-enonic-xp";
 
 type FreemarkerParams = {
   title: string;
@@ -445,9 +451,9 @@ export default {
       },
     },
   },
-} satisfies Meta<FreemarkerParams>;
+} satisfies Meta<XpArgs<FreemarkerParams>>;
 
-export const Timeline: StoryObj<FreemarkerParams> = {
+export const Timeline: StoryObj<XpArgs<FreemarkerParams>> = {
   args: {
     title: "This is a timeline",
     startYear: 2018,
