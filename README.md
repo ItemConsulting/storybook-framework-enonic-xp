@@ -471,6 +471,79 @@ export const Timeline: StoryObj<XpArgs<FreemarkerParams>> = {
 | `"region"`        | `com.enonic.xp.region.Region` |
 | `"string"`        | `java.lang.String`            |
 
+## Writing stories with CSF factories
+
+Storybook's CSF factories ("CSF 4") are supported through this framework's `definePreview`. Use it
+in *.storybook/preview.ts* in place of a `Preview` object, and list the addons from *main.ts* whose
+preview annotations you use:
+
+```typescript
+import { definePreview } from "@itemconsulting/storybook-framework-enonic-xp";
+import addonA11y from "@storybook/addon-a11y";
+import addonDocs from "@storybook/addon-docs";
+
+export default definePreview({
+  addons: [addonA11y(), addonDocs()],
+  parameters: {
+    controls: {
+      matchers: {
+        date: /Date$/,
+      },
+    },
+  },
+});
+```
+
+When *preview.ts* is a CSF factory, Storybook takes all the project's annotations from it, and no
+longer adds those that the framework and the addons provide in their presets. `definePreview` adds
+the renderer's and this framework's annotations back, so stories are still rendered by XP and
+[server errors still fail the story](#testing-stories-with-storybookaddon-vitest). Addons have to
+be listed in `addons`. If you have an explicit *vitest.setup.ts*, see
+[the note on it](#testing-stories-with-storybookaddon-vitest): it must not call
+`setProjectAnnotations` with a CSF factory preview.
+
+*.storybook/main.ts* can use `defineMain` in the same way. It returns the config as it is and
+only adds type checking. Import it from `/node`, since *main.ts* runs in Node, and the package
+root loads browser code:
+
+```typescript
+import { defineMain } from "@itemconsulting/storybook-framework-enonic-xp/node";
+
+export default defineMain({
+  stories: ["../src/**/*.stories.ts"],
+  addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
+  framework: "@itemconsulting/storybook-framework-enonic-xp",
+});
+```
+
+Stories then come from the preview. A template has no component for Storybook to read the args
+from, so pass the args type to `meta`:
+
+```typescript
+import id from "./article-header.ftlh";
+import type { XpArgs } from "@itemconsulting/storybook-framework-enonic-xp";
+import preview from "../../../../../../.storybook/preview";
+
+type FreemarkerParams = {
+  displayName: string;
+  publishedDate?: ZonedDateTime;
+};
+
+const meta = preview.meta<XpArgs<FreemarkerParams>>({
+  title: "Part/Article Header",
+  parameters: {
+    server: { id },
+  },
+});
+
+export const articleHeader = meta.story({
+  args: {
+    displayName: "This is a typical title of a blog article",
+    publishedDate: "2023-05-23T10:41:37.212Z",
+  },
+});
+```
+
 ## Migrating from `@itemconsulting/xp-storybook-utils`
 
 The helpers that were kept are exported under the same names, so most of the migration is a change
@@ -572,6 +645,18 @@ import * as preview from "./preview";
 
 const project = setProjectAnnotations([preview]);
 beforeAll(project.beforeAll);
+```
+
+If *preview.ts* uses [`definePreview`](#writing-stories-with-csf-factories), don't call `setProjectAnnotations`. The
+addon already takes the annotations from the preview, and `import * as preview` would pass none of
+them: `setProjectAnnotations` would then replace the project's annotations with Storybook's core
+ones, and your `beforeAll` would never run. Use the preview's composed annotations instead:
+
+```typescript
+import { beforeAll } from "vitest";
+import preview from "./preview";
+
+beforeAll(preview.composed.beforeAll);
 ```
 
 > **CORS:** the stories are fetched from your XP server by a browser, so that server must send
