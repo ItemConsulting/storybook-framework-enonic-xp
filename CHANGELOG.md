@@ -1,5 +1,39 @@
 # @itemconsulting/storybook-framework-enonic-xp
 
+## 1.0.0-beta.1
+
+### Minor Changes
+
+- dacc2f5: Requires Storybook 11. The framework now depends on `@storybook/server` and
+  `@storybook/builder-vite` 11, and its `storybook` and `@storybook/addon-vitest` peer dependencies
+  are raised from `^10` to `^11`.
+  
+  Upgrade Storybook in your project before updating the framework:
+  
+  ```sh
+  npx storybook@11 upgrade
+  ```
+  
+  The `init` command installs Storybook 11 for new projects.
+- 17a663e: Stories import `Meta`, `StoryObj` and `Preview` from `@storybook/server`, and type their args with
+  the new `XpArgs` utility type.
+  
+  The package no longer re-exports the types of `@storybook/server`, and its own `StoryObj` is
+  replaced by `XpArgs`, which turns the model a template gets in XP into args a story can send: Java
+  dates become strings, and regions take a simplified component list.
+  
+  ```diff
+  -import type { Meta, StoryObj } from "@itemconsulting/storybook-framework-enonic-xp";
+  +import type { Meta, StoryObj } from "@storybook/server";
+  +import type { XpArgs } from "@itemconsulting/storybook-framework-enonic-xp";
+  
+  -export const articleHeader: StoryObj<FreemarkerParams> = {
+  +export const articleHeader: StoryObj<XpArgs<FreemarkerParams>> = {
+  ```
+  
+  Install `@storybook/server` in your project (`npm i -D @storybook/server`) if it isn't already;
+  the `init` command now installs it.
+
 ## 1.0.0-beta.0
 
 ### Major Changes
