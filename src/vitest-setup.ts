@@ -13,6 +13,13 @@
 //   const project = setProjectAnnotations([preview]);
 //   beforeAll(project.beforeAll);
 //
+// If `preview.ts` uses `definePreview` (CSF factories), don't use this: `import * as preview` gives
+// `{ default: Preview }`, from which `setProjectAnnotations` reads no annotations, so it would replace
+// the project's annotations with Storybook's core ones. Run the preview's own hooks instead:
+//
+//   import preview from "./preview";
+//   beforeAll(preview.composed.beforeAll);
+//
 // The setup file must live in your Storybook config dir and be listed in the project's
 // `test.setupFiles`; otherwise the addon falls back to injecting annotations itself.
 
